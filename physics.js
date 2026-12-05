@@ -1,0 +1,6 @@
+/* Pure numerical models. SI except explicitly labelled normalized units. */
+(function(root){'use strict';const c=299792458,G=6.67430e-11,solar=1.98847e30;const gamma=b=>1/Math.sqrt(1-b*b);const velocity=(a,b)=>(a+b)/(1+a*b);const lorentz=(t,x,b)=>({t:gamma(b)*(t-b*x),x:gamma(b)*(x-b*t)});const interval=(t,x)=>t*t-x*x;const cone=(t,x)=>Math.abs(x)<=Math.abs(t)+1e-10;const radius=m=>2*G*m*solar/(c*c)/1000;const gravClock=r=>Math.sqrt(1-1/r);const rocket=(m,dv,ve)=>m*Math.expm1(dv/ve);const photon=(m,b)=>m*Math.expm1(Math.atanh(b));const energy=m=>m*c*c;
+function simpson(f,a,b,n=2000){let h=(b-a)/n,sum=f(a)+f(b);for(let i=1;i<n;i++)sum+=(i%2?4:2)*f(a+i*h);return sum*h/3;}
+function horizons(H=67.4,om=.315){const or=9.2e-5,ol=1-om-or;const scale=299792.458/H*0.003261563777; // Mpc to Gly
+const past=scale*simpson(a=>1/Math.sqrt(or+om*a+ol*a**4),0,1);const future=scale*simpson(u=>1/Math.sqrt(ol+om*u**3+or*u**4),0,1);const age=scale*simpson(a=>a/Math.sqrt(or+om*a+ol*a**4),0,1);return {past,future,hubble:scale,age,ol};}
+const api={c,G,solar,gamma,velocity,lorentz,interval,cone,radius,gravClock,rocket,photon,energy,horizons};if(typeof module==='object')module.exports=api;else root.Physics=api;})(globalThis);
