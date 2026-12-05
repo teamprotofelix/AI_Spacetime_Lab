@@ -1,90 +1,245 @@
-# AI Spacetime Lab — AI 시공간 연구소
+<p align="center">
+  <img src="assets/icon.svg" width="100" alt="AI Spacetime Lab emblem">
+</p>
 
-**v2.0 · 2026-12-05** | 시공간과 현대 우주 물리학을 학습하고, 직접 실험하고, AI와 함께 가설을 검증하는 정적 연구 사이트.
+<h1 align="center">AI Spacetime Lab</h1>
 
-## 시작하기
+<p align="center"><strong>Understanding the Universe through Physics, Simulation, and Artificial Intelligence</strong></p>
+<p align="center">Learn · Simulate · Hypothesize · Verify · Discover</p>
+<p align="center"><a href="https://spacetime.moip.ai.kr/">Explore the Laboratory</a> · <a href="ROADMAP.md">Research Roadmap</a> · <a href="TEST_REPORT.md">Validation Report</a></p>
 
-- 압축을 풀고 `index.html`을 브라우저에서 열거나, 폴더에서 `python -m http.server 8000`을 실행해 `http://localhost:8000/` 접속.
-- 웹 사이트 자체에 Node.js, Python, 서버, API 키, 외부 JS 라이브러리 설치는 필요 없다. Python은 선택적인 로컬 미리보기/테스트용이다.
-- 모든 학습 본문, 계산식, 이미지, 렌더링은 패키지 내에 있다. 외부 참고 문헌 및 ChatGPT 접속에는 인터넷이 필요하다.
+<p align="center"><img src="assets/hero.webp" width="850" alt="Conceptual visualization of spacetime and the universe"></p>
 
-## 구성
+## About the project
 
-| 모듈 | 직접 조작하는 실험 |
-|---|---|
-| 빛 원뿔 | 회전 가능한 3D 원뿔, 시간/거리별 인과 연결 판정 |
-| 빛 시계 | 광자 경로 재생, 고유시간·로런츠 인자 |
-| 시공간과 동시성 | 이동계 축, 사건 좌표, 불변 간격 |
-| 속도 합성 | 뉴턴식과 상대론식 비교 |
-| 곡률과 중력 | 3D Flamm 공간 단면, 지평선, 정지 시계 |
-| 우주 지평선 | 평탄 ΛCDM 수치 적분, 입자·사건·허블 반경 |
-| 우주 팽창 | 기준 은하 변경, 스케일 팩터, 적색편이 |
-| 로켓 방정식 | 소비 질량 로그 비교, 상대론적 광자 로켓 |
-| 질량 에너지 | 동일 총 질량당 방출 에너지 비교 |
+**AI Spacetime Lab** is an independent, interactive research and education platform for exploring spacetime, relativity, cosmology, and the fundamental structure of causality.
 
-학습 진행, 퀴즈, 시스템/라이트/다크 모드, 주제 검색, AI 검토 프롬프트 생성, 연구 노트 저장 및 Markdown 내보내기를 제공한다. 3D는 외부 WebGL 엔진 없이 수학 좌표를 Canvas 2D에 직교 투영하는 회전 가능한 모델이다. 카메라 드래그 및 회전 버튼을 지원한다. 완전한 4차원 시공간 계산 또는 일반상대론 광선추적은 아니다.
+Its purpose is to connect accessible physics education with hands-on computational experiments and AI-assisted scientific inquiry. Instead of only reading explanations of modern physics, visitors can manipulate models, observe numerical predictions, formulate hypotheses, and investigate the assumptions behind physical laws.
 
-## AI 연구 워크플로
+Version 2.0 introduces **PROJECT GENESIS-C**, a research environment focused on causal structures, finite information propagation, and the possible emergence of spacetime-like behavior from simple mathematical models.
 
-실험 → “실험 결과를 AI 연구로” → 질문 입력 → 검토 프롬프트 생성 → 복사 → 외부 AI에 붙여 넣기 → 검산 및 출처 검증 → 연구 노트 기록. 기존 AI 노트는 외부 AI 전달 방식이다. 신규 GENESIS-C 워크벤치는 명시적 동의 후 사용자 지정 OpenAI 호환 API 호출도 지원한다. 내장 LLM이나 자동 데이터 전송은 없다. 키를 공개 정적 사이트에 저장하지 않는다. 학습 진행 및 연구 노트는 브라우저 localStorage에 저장되며 브라우저마다 다르다. 실험 결과는 현재 페이지 세션에서만 전달된다. 중요한 연구는 Markdown으로 내보낸다.
+The laboratory welcomes curious learners, educators, physics researchers, AI developers, and anyone interested in the relationship between artificial intelligence and scientific discovery.
 
-## GitHub Pages 배포
+**Live site:** [spacetime.moip.ai.kr](https://spacetime.moip.ai.kr/)
 
-추천 저장소: `teamprotofelix/AI_Spacetime_Lab` (새 저장소 이름 제안, 생성 여부 미확인)
+The current application interface and most original learning materials are in Korean. This English README is an international introduction, not a claim that the entire website is already translated.
 
-1. 새 GitHub 저장소를 생성한다.
-2. ZIP 내부 파일 전체를 저장소 main의 루트로 올린다. 숨김 파일 `.nojekyll`도 포함한다.
-3. Settings → Pages → Build and deployment → Deploy from a branch → main → /(root) → Save.
-4. 기본 예상 주소: `https://teamprotofelix.github.io/AI_Spacetime_Lab/` (Pages 활성화 이후).
-5. 선택: 커스텀 도메인 `spacetime.moip.ai.kr` 또는 연구 브랜드용 `spacetime.caipex.site`. DNS에 CNAME 레코드를 `teamprotofelix.github.io`로 설정하고 Pages의 Custom domain에 선택한 도메인을 입력한다. 도메인 소유권 및 기존 DNS 충돌 여부를 먼저 확인한다. GitHub Pages가 HTTPS 인증서를 제공하면 Enforce HTTPS를 활성화한다. 이 패키지에는 의도적으로 실제 CNAME 파일을 넣지 않았다. 도메인/저장소는 생성하거나 변경하지 않았다.
+## The fundamental questions
 
-## 파일 구조
+- Why does causal influence propagate at a finite speed in our universe?
+- Why is the invariant speed associated with the causal structure of spacetime?
+- How do space and time transform between observers?
+- Could locality, discrete structures, or quantum dynamics give rise to effective light cones?
+- How can candidate mathematical laws be tested against invariants, counterexamples, and empirical constraints?
+- Can AI help humans formulate better hypotheses and design more informative experiments?
 
+These are research questions, not claimed discoveries. Special relativity describes invariant causal structure; demonstrating finite propagation in a toy model does not explain why the physical universe obeys relativity, derive its invariant speed, or establish a new theory.
+
+## What you can explore
+
+Version 2.0 contains **15 interactive experiments**, including **8 rotatable 3D visualizations**, learning modules, quizzes, research notes, rule exploration and a role-based AI research workbench.
+
+### Foundations of modern physics
+
+| Experiment | What you can investigate |
+| --- | --- |
+| Light cones | Rotatable causal geometry and whether two events can be causally connected |
+| Light clock | Photon paths, proper time and the Lorentz factor |
+| Spacetime and simultaneity | Moving reference-frame axes, event coordinates and invariant intervals |
+| Velocity addition | Compare classical and relativistic collinear velocity addition |
+| Curvature and gravity | Flamm embedding diagram, Schwarzschild horizon and stationary clock rates |
+| Cosmological horizons | Numerical integration in flat Lambda-CDM; particle, event and Hubble scales |
+| Cosmic expansion | Scale factor, reference galaxy and redshift |
+| Rocket equations | Idealized mass-ratio comparisons and relativistic photon rockets |
+| Mass and energy | Compare energy release for equal total input mass under model assumptions |
+
+Learning progress, quizzes, topic search, system/light/dark themes, research prompt generation, and Markdown note export are included.
+
+## PROJECT GENESIS-C
+
+<p align="center"><img src="assets/gen-hero.webp" width="850" alt="Mathematical visualization of the GENESIS-C causal network laboratory"></p>
+
+GENESIS-C investigates how causal constraints and propagation behavior appear in simplified computational universes. It combines graph experiments, causal-set-inspired models, wave dispersion, Lorentz transformations and limited symbolic regression.
+
+### Six virtual-universe experiments
+
+| Experiment | Research focus |
+| --- | --- |
+| [Local lattice](assets/gen-lattice.webp) | Propagation over a local 343-node lattice and graph-distance constraints |
+| [Nonlocal connections](assets/gen-network.webp) | Compare propagation after introducing long-range graph connections |
+| [Causal diamond](assets/gen-causal.webp) | Visualize causal ordering and intervals in sampled events |
+| [Lattice wave dispersion](assets/gen-wave.webp) | Explore discrete wave dispersion and model-dependent propagation |
+| [Lorentz transformation](assets/gen-boost.webp) | Explore boosts in 1+2 dimensions and invariant intervals |
+| [Expanding universe](assets/gen-expanse.webp) | Investigate a simplified expanding spatial model |
+
+Each of the six new experiments supports interactive rotation, tilt, automatic rotation, parameter adjustments, reset and JSON result export.
+
+The 3D views use mathematical coordinates projected onto Canvas 2D, with camera controls. They are rotatable educational visualizations, not a full four-dimensional spacetime solver, WebGL engine or general-relativistic ray tracer.
+
+### Rule discovery and limited symbolic regression
+
+GENESIS-C implements two complementary computational exercises:
+
+1. Evaluate seven predefined propagation-rule candidates using breadth-first search (BFS) on graph models.
+2. Fit coefficients of five predefined candidate formulas on training data using least squares and calculate root mean squared error (RMSE) on held-out data.
+
+The purpose is to rediscover relationships within the implemented models and practice the separation of fitting from evaluation. This is a constrained formula-search exercise, not unrestricted equation discovery, LLM training, or empirical discovery of new laws of nature.
+
+## AI-assisted scientific research
+
+AI can help researchers reason about assumptions, compare mathematical formulations, design experiments, identify potential counterexamples and critique interpretations. It cannot substitute for independent mathematical verification, physical evidence or expert review.
+
+The workbench offers five research perspectives:
+
+| Role | Contribution |
+| --- | --- |
+| Professor | Explain concepts and clarify the research question |
+| Theoretical physicist | Propose candidate physical models and hypotheses |
+| Mathematician | Examine equations, invariants, derivations and assumptions |
+| Experimental designer | Propose controlled numerical experiments and counterexamples |
+| Independent reviewer | Challenge conclusions, assess limitations and request evidence |
+
+These are selectable roles and prompts, not five independently running AI agents. The current workbench supports role handoffs and records, but does not automatically orchestrate a multi-agent research system.
+
+### Research workflow
+
+```mermaid
+flowchart TD
+    A[Study established physics] --> B[Run a computational experiment]
+    B --> C[Record parameters and results]
+    C --> D[Formulate a testable hypothesis]
+    D --> E[AI-assisted reasoning and critique]
+    E --> F[Check invariants and counterexamples]
+    F --> G[Compare against independent evidence]
+    G --> H{Evidence sufficient?}
+    H -->|No| I[Revise or defer hypothesis]
+    I --> B
+    H -->|Yes| J[Document provisional findings]
+    J --> K[Independent scientific review]
 ```
-index.html           # 사이트 셸과 메뉴
-style.css            # 반응형 디자인 및 테마
-lessons.js           # 학습 데이터, 퀴즈, 참고 링크
-physics.js           # 독립 수치 모델
-app.js               # 페이지 라우팅, Canvas 렌더링, 연구 기능
-genesis-models.js    # 그래프·인과집합·분산관계·수식 탐색 수치 모형
-genesis.js           # GENESIS-C 연구실, 3D 실험, AI 워크벤치
-assets/              # 17개 WebP 파일, SVG 아이콘, 그림 생성 소스
-.nojekyll            # 정적 파일 그대로 배포
-README.md            # 이 문서
-ROADMAP.md           # 다음 개발 방향
-TEST_REPORT.md       # 검증 결과 및 한계
-tests/               # Node 수치 테스트 및 Python Playwright 테스트
+
+This diagram represents the intended research method. External literature checks, empirical validation and independent review are human-led activities, not automated capabilities of the current site.
+
+### Two ways to work with AI
+
+**Manual workflow — no API key required**
+
+Run an experiment, send its result to the research workspace, enter a question, generate a role-specific prompt, copy it to an external AI assistant, and record the response after independently checking calculations and references.
+
+**Optional API workflow**
+
+The GENESIS-C workbench can send a request to a user-specified OpenAI-compatible chat/completions endpoint after explicit consent. Supply the complete trusted endpoint URL, model ID and, if needed, an API key. HTTPS or localhost HTTP is required by the application; browser CORS and network restrictions can prevent requests.
+
+- No built-in LLM or mandatory AI service.
+- No automatic transmission of research data.
+- Keys are used in the current view and are not persisted by the application.
+- Never embed long-lived secrets in static site source code. Use a trusted endpoint or properly secured gateway.
+- The chosen external provider may receive prompts, experiment data and credentials; review its privacy and retention terms.
+- Client cancellation does not guarantee cancellation of server-side computation or billing.
+- Real endpoint compatibility, CORS and costs must be verified by the user.
+
+Learning progress and research notes are saved in browser localStorage. Experiment transfers are session-local. Export important research as Markdown or JSON backups; browser data is not a permanent shared research archive.
+
+## Scientific scope and limitations
+
+The project distinguishes established physics, numerical approximation, exploratory models and science fiction.
+
+| Area | Scope |
+| --- | --- |
+| Special relativity | Inertial frames in flat spacetime, collinear velocity addition, and reduced-dimensional visualizations |
+| Gravity | Nonrotating, uncharged Schwarzschild exterior; spatial embedding and stationary observer clock ratios, not complete spacetime geometry |
+| Cosmology | Flat Lambda-CDM with present scale factor a = 1, fixed radiation density 0.000092 and dark-energy density determined by flatness; future event horizons assume the model continues |
+| Propulsion | Idealized one-way acceleration, excluding braking, gravity, structure mass and efficiency losses; photon rockets are an ideal relativistic limit |
+| GENESIS-C | Discrete graph and wave models with assumed local connectivity and update steps; causal samples drawn from existing Minkowski geometry |
+| Speculative technologies | SHES, subspace and multidimensional energy concepts are science-fiction settings, not validated engineering designs |
+
+Finite propagation can arise from assumed local connections and finite update intervals in a model. It does not by itself demonstrate emergent Lorentz symmetry or derive the physical value or origin of the speed of light. The laboratory does not currently analyze real observational datasets, solve quantum many-body systems, or establish a new spacetime theory.
+
+The site's references section links to educational and scientific materials. Concept artwork and generated backgrounds are illustrations, not observational astronomy images.
+
+## Technical architecture
+
+The lab is a self-contained static website built with HTML, CSS and JavaScript. The numerical models, lessons, quizzes, artwork and rendering code are included in the repository. No external JavaScript library, backend, Node.js installation or API key is required to use the core site. External references and optional AI services require connectivity.
+
+```text
+AI_Spacetime_Lab/
+├── index.html           # Site shell and navigation
+├── style.css            # Responsive design and themes
+├── lessons.js           # Learning content, quizzes and references
+├── physics.js           # Numerical physics models
+├── app.js               # Routing, rendering and research notes
+├── genesis-models.js    # Graph, causal-set and formula-search models
+├── genesis.js           # GENESIS-C experiments and AI workbench
+├── assets/              # WebP illustrations, SVG icon and artwork scripts
+├── tests/               # Numerical and browser tests
+├── ROADMAP.md           # Planned research and development
+├── TEST_REPORT.md       # Recorded validation and limitations
+├── CNAME                # Custom domain
+└── .nojekyll            # Static GitHub Pages publishing
 ```
 
-## 과학적 범위
+### Run locally
 
-- 특수상대론은 평탄 시공간의 등속 관측계, 동일 방향 속도 합성을 다룬다. 3D 원뿔은 공간 1축을 생략한다.
-- 중력은 비회전·무전하 Schwarzschild 외부의 공간 단면 및 정지 관측자의 시간 비율이다. 전체 4차원 시공간이 아니다.
-- 우주론은 현재 a=1인 평탄 ΛCDM, Ωᵣ=0.000092 고정, ΩΛ=1−Ωₘ−Ωᵣ. 미래 사건 지평선은 이 모형의 미래 지속을 가정한다.
-- 추진은 이상적인 단방향 가속이며 감속/중력/구조 질량/효율 손실을 제외한다. 광자 로켓은 상대론적 이상 한계이며 실제 반물질 엔진의 확정 사양이 아니다.
-- SHES, 아공간, 다차원 에너지 엔진은 SF 설정이다. 검증된 이론과 가상의 기술을 혼동하지 않는다.
-- 공개 교육/학술 자료에 대한 링크는 사이트 자료실에 수록했다. AI 생성 배경 및 자체 제작 시각 자료는 관측 사진이 아니다.
+```sh
+git clone https://github.com/teamprotofelix/AI_Spacetime_Lab.git
+cd AI_Spacetime_Lab
+python -m http.server 8000
+```
 
-## 테스트
+Open [http://localhost:8000/](http://localhost:8000/). Python is only needed for this optional local server or development tooling. The core site can also be opened directly from its HTML file, subject to browser restrictions.
 
-`node tests/physics.test.cjs` — 수치 및 불변량 검산.
+### GitHub Pages deployment
 
-`python -m pip install playwright` 후 `python -m playwright install chromium` 또는 시스템 Chromium 설치. `CHROMIUM_PATH` 환경변수에 실행 파일 경로 지정 후 `python tests/browser_test.py` 실행. 브라우저 검증에는 로컬 HTTP 접근이 허용된 환경이 필요하다.
+The repository includes generated static assets, `.nojekyll` and a CNAME configured for `spacetime.moip.ai.kr`. For branch-based deployment, use **Settings → Pages → Deploy from a branch → main → /(root)**. Preserve the custom domain configuration. DNS and HTTPS availability depend on the actual hosting configuration.
 
-이 패키지 생성 시 수치 테스트는 통과했고, Chromium의 로컬 HTTP 및 file URL은 환경 정책에 의해 차단되었다. 배포 전 브라우저 테스트를 권장한다.
+## Numerical validation and reproducibility
 
-## Ver 2.0 — PROJECT GENESIS-C
+Run the numerical tests using Node.js:
 
-- 신규 메뉴: GENESIS-C 연구실, 3D 가상 우주 실험, 법칙 발견·검증, AI 연구 워크벤치. 기존 9개 실험은 보존되어 총 15개 실험, 회전형 3D는 총 8개다.
-- 신규 6개 3D: 국소 격자(343개 노드), 비국소 연결, 인과 다이아몬드, 격자파 분산, 1+2차원 로런츠 변환, 팽창 우주. 직접 회전·기울기·자동 회전·변수 조절·초기화·JSON 저장 지원.
-- 법칙 발견 엔진: 7개 규칙 후보를 BFS로 탐색하고, 5개 후보 수식의 계수를 훈련 집합에서 최소제곱으로 맞추고 보류 데이터 RMSE를 계산한다. 이 모형의 내부 관계를 재발견하는 것으로, 실제 우주 법칙 발견이나 LLM 학습은 아니다.
-- 워크벤치: 교수, 이론물리학자, 수학자, 실험 설계자, 독립 검증관. 각 역할별 프롬프트, 최근 실험 불러오기, 결과 기록 및 검증관 인계, JSON/Markdown 백업. 자동 다중 에이전트 실행은 하지 않는다.
-- 선택적 API: 신뢰하는 OpenAI 호환 chat/completions 전체 주소, 모델 ID, 선택 키, 명시적 동의가 필요하다. HTTPS 또는 localhost HTTP 허용, 브라우저 CORS 및 네트워크 정책에 따라 실패할 수 있다. 키는 현재 화면에서만 사용되며 저장하지 않는다. 공개 사이트에 장기 비밀키를 내장하지 않는다. 요청 중단이 서버의 계산/과금 취소를 보장하지 않는다. 실제 API 연동은 사용자가 검증해야 한다.
-- 추가 1280×720 WebP 7개(6개 실험 카드 및 네트워크 그림을 재사용한 연구소 배경). AI 배경은 v1.0 원본 보존. 새 이미지는 자체 수학적 도형 렌더링이다.
-- 연구 모형의 한계: 이산 격자의 유한 갱신 시간과 국소 연결은 가정이며, 인과집합 표본은 기존 민코프스키 시공간에서 추출한다. 관측 데이터·양자 다체계·새 시공간 이론을 실제 계산한 것은 아니다. 유한한 전파 속도를 얻었다고 로런츠 대칭이나 광속의 기원을 증명하지 않는다.
+```sh
+node tests/physics.test.cjs
+node tests/genesis.test.cjs
+```
 
-### 추가 테스트
+For browser validation:
 
-`node tests/genesis.test.cjs` — 그래프 전파, 인과 순서, 파동 분산, 상대론 불변량 및 보류 데이터 회귀 검산.
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python tests/browser_test.py
+python tests/inline_browser_test.py
+```
 
-`python tests/inline_browser_test.py` — 격리된 Chromium에서 실제 JS/HTML/CSS를 인라인 실행. 메모리 저장소 및 API 모의 응답 사용. 실제 HTTP 호스팅 및 외부 API 호출과는 구분한다.
+For an existing system Chromium, set the `CHROMIUM_PATH` environment variable as appropriate.
+
+The [V2.0 validation report](TEST_REPORT.md) records passing numerical checks for relativistic invariants, graph distances, causal order, wave dispersion, rule comparisons, held-out regression and seeded reproducibility. It also records passing isolated Chromium checks with inline assets, simulated storage and mocked API responses.
+
+**Outstanding verification:** Actual HTTP hosting was blocked in the original test environment. Real GitHub Pages behavior, persistent browser storage, live external API/CORS compatibility and costs were therefore not established by that report. Inline browser tests do not replace real-host or physical-device testing. The recorded results concern educational models and synthetic data, not experimental confirmation of a new physical law.
+
+## Research roadmap
+
+| Stage | Focus |
+| --- | --- |
+| V2.0 — GENESIS-C | Implemented educational simulations, constrained rule discovery, role prompts, optional AI API and research archive |
+| V2.1 — Reproducibility | Hypothesis IDs, versioned snapshots, repeated trials, uncertainty analysis, isotropy and continuum-limit checks |
+| V2.2 — AI research automation | Authorized structured experiment proposals, execution, independent critique and reproducible results |
+| V3.0 — Numerical relativity and cosmology | Schwarzschild/Kerr light paths, lensing, FLRW evolution, observational comparisons and numerical convergence |
+| V4.0 — Origins of spacetime | Effective light cones in quantum many-body models, causal geometry reconstruction, broader symbolic regression and falsifiable hypotheses |
+
+Read the [original roadmap](ROADMAP.md). Future stages are proposals rather than deployed capabilities or promised scientific results.
+
+## Join the research conversation
+
+We welcome thoughtful contributions from physicists, mathematicians, AI researchers, developers, educators and curious learners worldwide.
+
+Useful contributions include corrections to physical explanations, independent numerical checks, alternative mathematical models, falsifiable hypotheses, reproducibility improvements, more accessible visualizations and translations.
+
+Open a [GitHub issue](https://github.com/teamprotofelix/AI_Spacetime_Lab/issues) or propose a pull request. When presenting a result, include assumptions, equations, parameters, code or reproducible steps, relevant sources and uncertainty. Clearly distinguish established results from speculation and report counterexamples as well as successes.
+
+Public repository visibility does not by itself grant a blanket license for redistribution. No repository-wide license is asserted in this README; review applicable rights for code and artwork.
+
+---
+
+<p align="center"><strong>Do not merely ask what the laws of the universe are. Investigate why they might be that way.</strong></p>
+<p align="center">AI Spacetime Lab · PROJECT GENESIS-C · TeamProtoFelix</p>
+<p align="center"><a href="https://spacetime.moip.ai.kr/">Explore the Laboratory</a></p>
