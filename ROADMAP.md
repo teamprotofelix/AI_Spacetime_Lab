@@ -21,3 +21,9 @@
 ## v4.0 — 시공간 기원 연구
 - 양자 다체계 유효 빛 원뿔, 인과집합 기하 재구성, 기호 회귀 탐색 공간 확장.
 - 실제 관측 제약, 연구 논문 및 반증 가능성 검증. 가설 채택은 독립적 물리학 검토에 따름.
+
+## GENESIS v2.1 and later
+
+- v2.1 introduces the four-program hub, C01–C03 validation improvements, S01–S02, I01–I03, V01–V03, a shared AI workbench, and versioned local research records.
+- C04, S03, I04 and V04 remain follow-up experiments. See the [research plan](docs/RESEARCH_PLAN.md) for their hypotheses and validation criteria.
+- v2.2 proposes approval-gated execution of allowlisted JSON experiments, richer provenance and review history, additional scientific verification, and an optional API gateway.

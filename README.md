@@ -243,3 +243,20 @@ Public repository visibility does not by itself grant a blanket license for redi
 <p align="center"><strong>Do not merely ask what the laws of the universe are. Investigate why they might be that way.</strong></p>
 <p align="center">AI Spacetime Lab · PROJECT GENESIS-C · TeamProtoFelix</p>
 <p align="center"><a href="https://spacetime.moip.ai.kr/">Explore the Laboratory</a></p>
+
+## GENESIS v2.1 research programs
+
+The [GENESIS hub](https://spacetime.moip.ai.kr/#genesis-hub) groups the original research workspace and three additional programs.
+
+| Program | Entry route | Experiments |
+| --- | --- | --- |
+| GENESIS-C · Origin of Causality | `#genesis` | C01 lattice propagation, C02 continuous-limit comparison, C03 Lorentz interval |
+| GENESIS-S · Emergence of Spacetime | `#genesis-s` | S01 graph growth, S02 causal sets |
+| GENESIS-I · Information and Physical Reality | `#genesis-i` | I01 entropy and erasure, I02 binary channels, I03 entanglement |
+| GENESIS-V · Simulation Hypothesis | `#genesis-v` | V01 conditional observer ratios, V02 dispersion comparison, V03 Bayesian inference |
+
+The original six GENESIS-C experiments remain at `#genesis3d`. The nine learning labs remain at `#learn`. Calculations are deterministic educational models. Their inputs come from stated assumptions or synthetic data. [Research plan](docs/RESEARCH_PLAN.md) · [References and applicability](docs/REFERENCES.md)
+
+Run locally with `python -m http.server 8000` and open `http://localhost:8000/`. From an experiment, send a structured snapshot to the AI workbench. Choose one of five research roles and record the prediction, falsifier and human review. Export proposals for manual execution. The optional API control requires consent for the selected HTTPS server or local development endpoint. API keys stay in the workbench input while it is open.
+
+New records are saved in this browser. Versioned JSON supports backup and import. Markdown provides a readable research log. Existing v2.0 records appear under GENESIS-C and have a separate backup button.
