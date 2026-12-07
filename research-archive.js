@@ -21,7 +21,10 @@
   }
 
   function validRecord(record) {
-    return Boolean(record && Object.keys(record).length === fields.length + 1 &&
+    if (!record) return false;
+    const hasPrediction = Object.hasOwn(record, 'prediction');
+    return Boolean(Object.keys(record).length === fields.length + 1 + Number(hasPrediction) &&
+      (!hasPrediction || (typeof record.prediction === 'string' && record.prediction.length <= 100000)) &&
       fields.every(k => typeof record[k] === 'string' && record[k].length <= 100000) &&
       /^[a-z0-9-]{16,64}$/i.test(record.id) && Object.hasOwn(versions, record.project) &&
       roles.includes(record.roleId) && record.question.trim() && validDate(record.date) &&
@@ -46,13 +49,17 @@
     return raw === null ? [] : parse(raw);
   }
 
-  function update(fn) {
-    const next = fn(records());
-    const data = {schemaVersion: 1, records: next};
+  function serialize(records) {
+    const data = {schemaVersion: 1, records};
     validate(data);
     const content = JSON.stringify(data);
     if (bytes(content) > maxBytes) throw new Error('보관함 크기 한도에 도달했어.');
-    localStorage.setItem(key, content);
+    return content;
+  }
+
+  function update(fn) {
+    const next = fn(records());
+    localStorage.setItem(key, serialize(next));
     return next;
   }
 
@@ -89,7 +96,7 @@
     }
   }
 
-  const api = {records, update, importRecords, saveSnapshot, latest, maxBytes};
+  const api = {records, update, serialize, importRecords, saveSnapshot, latest, maxBytes};
   if (typeof module === 'object') module.exports = api;
   else root.ResearchArchive = api;
 })(globalThis);

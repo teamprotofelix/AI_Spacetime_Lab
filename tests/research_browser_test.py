@@ -91,6 +91,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=root.
         expect(page.locator('#research-project')).to_have_value('I')
         assert 'I03' in page.locator('#evidence').input_value()
         page.locator('#hypothesis').fill('<img src=x onerror=alert(1)>')
+        prediction = '예측은 간섭 증가\n반증은 간섭 불변'
+        page.locator('#prediction').fill(prediction)
         page.locator('#response').fill('가설 검토')
         page.locator('#save-research').click()
         expect(page.locator('#archive article')).to_have_count(2)
@@ -98,7 +100,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=root.
         with page.expect_download() as captured:
             page.locator('#archive-json').click()
         data = json.loads(captured.value.path().read_text())
-        assert data['records'][0]['snapshot']['experiment'] == 'I03'
+        saved = data['records'][0]
+        assert saved['snapshot']['experiment'] == 'I03'
+        assert saved['prediction'] == prediction
         page.locator('#archive-import').set_input_files({
             'name':'backup.json','mimeType':'application/json','buffer':json.dumps(data).encode()
         })
@@ -107,6 +111,55 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=root.
         page.reload()
         expect(page.locator('#archive article')).to_have_count(2)
         assert 'v2.0 기록' in page.locator('#archive').inner_text()
+
+        page.locator('#archive [data-restore="0"]').click()
+        expect(page.locator('#prediction')).to_have_value(prediction)
+        page.locator('#build').click()
+        assert prediction in page.locator('#gen-prompt').input_value()
+        with page.expect_download() as proposed:
+            page.locator('#copy-proposal').click()
+        assert json.loads(proposed.value.path().read_text())['predictionAndFalsifier'] == prediction
+        page.locator('#save-research').click()
+        expect(page.locator('#archive article')).to_have_count(3)
+        assert [r['prediction'] for r in page.evaluate("ResearchArchive.records()")] == [prediction,prediction]
+
+        old_v1 = {key:value for key,value in saved.items() if key != 'prediction'}
+        old_v1.update(id='old-v1-record-00001', prompt='원래 프롬프트의 예측과 반증')
+        page.locator('#archive-import').set_input_files({
+            'name':'earlier-v1.json','mimeType':'application/json',
+            'buffer':json.dumps({'schemaVersion':1,'records':[old_v1]}).encode()
+        })
+        expect(page.locator('#archive article')).to_have_count(4)
+        page.locator('#archive article').filter(
+            has=page.locator('pre').filter(has_text=old_v1['id'])
+        ).get_by_role('button',name='불러오기').click()
+        expect(page.locator('#research-status')).to_contain_text('별도로 저장된 예측·반증 조건이 없어')
+        expect(page.locator('#gen-prompt')).to_have_value(old_v1['prompt'])
+        with page.expect_download() as original:
+            page.locator('#export-gen').click()
+        assert original.value.path().read_text() == old_v1['prompt']
+
+        # Download the exact byte limit from the UI and import after clearing storage.
+        key = 'genesis.program.records.v1'
+        previous = page.evaluate('(key)=>localStorage.getItem(key)',key)
+        page.evaluate("""record => {
+          const records=Array.from({length:11},(_,i)=>({...record,id:'boundary-record-'+i,
+            response:i<10?'한'.repeat(33000):''}));
+          const used=new TextEncoder().encode(ResearchArchive.serialize(records)).length;
+          records.at(-1).response='x'.repeat(ResearchArchive.maxBytes-used);
+          ResearchArchive.update(()=>records);
+        }""",saved)
+        with page.expect_download() as captured:
+            page.locator('#archive-json').click()
+        boundary_file=captured.value.path()
+        assert boundary_file.stat().st_size == 1024*1024
+        page.evaluate('(key)=>localStorage.removeItem(key)',key)
+        page.reload()
+        page.locator('#archive-import').set_input_files(boundary_file)
+        expect(page.locator('#archive article')).to_have_count(12)
+        assert page.evaluate('(key)=>localStorage.getItem(key)',key).encode() == boundary_file.read_bytes()
+        page.evaluate('([key,value])=>localStorage.setItem(key,value)',[key,previous])
+        go('agents/C','#api-panel')
 
         page.locator('#api-panel summary').click()
         page.locator('#endpoint').fill('https://example.invalid/v1/chat/completions')
@@ -123,6 +176,72 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=root.
         page.locator('#api-send').click()
         expect(page.locator('#api-status')).to_contain_text('429')
         assert page.evaluate("!JSON.stringify(Object.values(localStorage)).includes('private-test-key')")
+
+        # A cancelled transport may still deliver a response while a new request is active.
+        page.evaluate("""() => {
+          window.requests=[];
+          window.fetch=(_,options)=>new Promise(resolve=>requests.push({
+            signal:options.signal, prompt:JSON.parse(options.body).messages[0].content,
+            answer(text){resolve({ok:true,json:async()=>({choices:[{message:{content:text}}]})});}
+          }));
+        }""")
+        project=page.locator('#research-project')
+        response=page.locator('#response')
+        assessment=page.locator('#assessment')
+        verdict=page.locator('#verdict')
+        send=page.locator('#api-send')
+        consent=page.locator('#send-consent')
+        page.locator('#hypothesis').fill('GENESIS-C 전용 연구 질문')
+        response.fill('C 기존 결과')
+        assessment.fill('C 독립 검증')
+        verdict.select_option('모형 내부 재현')
+        consent.check()
+        send.click()
+        assert 'GENESIS-C 전용 연구 질문' in page.evaluate('requests[0].prompt')
+        project.select_option('V')
+        expect(response).to_have_value('')
+        expect(assessment).to_have_value('')
+        expect(verdict).to_have_value('미검증 가설')
+        assert page.evaluate('requests[0].signal.aborted')
+        page.locator('#hypothesis').fill('GENESIS-V 전용 연구 질문')
+        consent.check()
+        send.click()
+        assert 'GENESIS-V 전용 연구 질문' in page.evaluate('requests[1].prompt')
+        page.evaluate("async () => {requests[0].answer('C 늦은 응답'); await new Promise(r=>setTimeout(r,0));}")
+        expect(response).to_have_value('')
+        expect(send).to_be_disabled()
+        page.evaluate("() => requests[1].answer('V 전용 AI 응답')")
+        expect(response).to_have_value('V 전용 AI 응답')
+        page.locator('#save-research').click()
+        newest=page.evaluate('ResearchArchive.records()[0]')
+        assert newest['project']=='V' and newest['response']=='V 전용 AI 응답'
+
+        project.select_option('C')
+        expect(response).to_have_value('C 기존 결과')
+        expect(assessment).to_have_value('C 독립 검증')
+        expect(verdict).to_have_value('모형 내부 재현')
+        consent.check()
+        send.click()
+        page.locator('#review-next').click()
+        assert page.evaluate('requests[2].signal.aborted')
+        expect(page.locator('#role')).to_have_value('reviewer')
+        assert 'C 기존 결과' in page.locator('#evidence').input_value()
+        page.evaluate("async () => {requests[2].answer('인계 전 응답'); await new Promise(r=>setTimeout(r,0));}")
+        expect(response).to_have_value('')
+
+        consent.check()
+        send.click()
+        page.locator('#archive [data-restore="0"]').click()
+        assert page.evaluate('requests[3].signal.aborted')
+        expect(project).to_have_value('V')
+        page.evaluate("async () => {requests[3].answer('복원 전 응답'); await new Promise(r=>setTimeout(r,0));}")
+        expect(response).to_have_value('V 전용 AI 응답')
+        consent.check()
+        send.click()
+        page.locator('#prediction').fill('새 조건')
+        assert page.evaluate('requests[4].signal.aborted')
+        page.evaluate("async () => {requests[4].answer('조건 변경 전 응답'); await new Promise(r=>setTimeout(r,0));}")
+        expect(response).to_have_value('V 전용 AI 응답')
 
         for width in (390,768,1440):
             page.set_viewport_size({'width':width,'height':950})

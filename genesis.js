@@ -31,20 +31,28 @@ function agents(main, selected = 'C'){
 const archive = ResearchArchive, programs = ResearchPrograms.programs;
 let legacy = read('genesis.records', []);
 legacy = Array.isArray(legacy) ? legacy.filter(r => r && typeof r.question === 'string') : [];
-let records = [], snapshot = null, abort = null, alive = true;
+const drafts = new Map();
+const draftFields = ['role','hypothesis','prediction','evidence','response','verdict','assessment','gen-prompt'];
+let records = [], snapshot = null, activeRequest = null, responseRequest = null, requestId = 0, alive = true;
+let currentProject = selected;
+let originalPrompt = null;
 main.innerHTML=head('AI 공동 연구 워크벤치','역할별 AI를 활용해 가설을 만들고, 검산하며, 비판적으로 평가해. 연구의 결론은 사람과 독립적인 증거가 결정해.','GENESIS / AI WORKBENCH')+`<div class="research-grid"><section class="panel"><h3>01 · 연구 의뢰</h3><label for="research-project">연구 프로그램</label><select id="research-project">${programs.map(p=>`<option value="${p.code}">${p.code} · ${p.title}</option>`).join('')}</select><label for="role">AI 역할</label><select id="role" style="width:100%">${roles.map(([id,t])=>`<option value="${id}">${t}</option>`).join('')}</select><label for="hypothesis">연구 질문 / 가설</label><textarea id="hypothesis">왜 우리 우주에는 유한하고 불변인 인과관계 전파 한계가 존재하는가?</textarea><label for="prediction">검증할 예측과 반증 조건</label><textarea id="prediction" rows="3"></textarea><label for="evidence">실험 자료 / 이전 연구</label><textarea id="evidence" rows="8" placeholder="실험 결과 또는 앞선 AI 응답을 붙여 넣어."></textarea><div class="actions"><button id="load-last">최근 실험 불러오기</button><button id="build" class="primary">연구 프롬프트 생성</button></div><p id="load-status" class="hint" role="status"></p></section><section class="panel"><h3>02 · 역할별 연구 프롬프트</h3><textarea id="gen-prompt" rows="15" readonly aria-label="연구 프롬프트"></textarea><div class="actions"><button id="copy-gen">복사</button><button id="copy-proposal">실험 제안 JSON 저장</button><button id="export-gen">MD 저장</button><a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT 열기 ↗</a></div><p class="hint">외부 AI 사용이 기본 방식이야. 데이터는 자동 전송하지 않아. 별도 AI 모델을 쓰려면 아래 API 설정을 사용해.</p></section></div><details class="panel" id="api-panel"><summary>선택 사항 · OpenAI 호환 API 직접 연결</summary><p class="hint">사용자가 직접 운영하거나 신뢰하는 API의 전체 chat/completions URL을 입력해. 브라우저 CORS 허용이 필요하며, 공개 사이트에는 비밀키를 넣지 마. 키는 현재 화면 메모리에만 유지하고 파일이나 브라우저 저장소에 기록하지 않아. 브라우저에 입력한 키는 완전히 숨길 수 없으므로 전용·제한된 키 또는 로컬 게이트웨이를 권장해. 요청 시 연구 프롬프트와 입력한 키가 지정한 서버에 전달될 수 있고 비용이 발생할 수 있어.</p><label for="endpoint">API 전체 URL</label><input id="endpoint" type="url" placeholder="https://your-gateway.example/v1/chat/completions"><label for="model">모델 ID</label><input id="model" type="text" placeholder="모델명"><label for="api-key">API 키 (선택)</label><input id="api-key" type="password" autocomplete="off" placeholder="현재 화면에서만 사용"><label class="gen-consent"><input type="checkbox" id="send-consent"> 입력한 서버에 현재 프롬프트를 전송하는 데 동의해.</label><div class="actions"><button id="api-send" class="primary">AI 연구 요청</button><button id="api-cancel" disabled>요청 중단</button></div><p id="api-status" role="status" class="hint"></p></details><section class="panel"><h3>03 · AI 응답과 연구 평가</h3><label for="response">AI 연구 결과 / 직접 작성한 결과</label><textarea id="response" rows="9" placeholder="AI 답변을 붙여 넣거나 API 결과를 받아 검토해."></textarea><label for="verdict">검증 상태</label><select id="verdict"><option>미검증 가설</option><option>모형 내부 재현</option><option>반례 발견 / 수정 필요</option><option>검토 완료 (실증 아님)</option></select><label for="assessment">독립 검증 메모 · 반례 · 다음 실험</label><textarea id="assessment" rows="4"></textarea><div class="actions"><button id="review-next">독립 검증관에게 인계 →</button><button id="save-research" class="primary">연구 기록 저장</button></div><p id="research-status" role="status" class="hint"></p></section><section class="panel"><h3>04 · 연구 아카이브</h3><p class="hint">이 브라우저에만 저장돼. AI 답변과 사람의 평가를 구별하며, API 키는 저장하지 않아.</p><div class="actions"><button id="archive-json">전체 JSON 백업</button><button id="archive-md">Markdown 내보내기</button><button id="legacy-json">v2.0 기록 JSON</button><label for="archive-import">v2.1 JSON 가져오기</label><input id="archive-import" type="file" accept=".json,application/json"></div><div class="log" id="archive"></div></section>${sources()}`;
 const project = () => programs.find(p => p.code === $('#research-project').value);
-function build(){
-  const p=project(), role=roles.find(x=>x[0]===$('#role').value);
+function context(){
+  return {project:project().code, roleId:$('#role').value, question:$('#hypothesis').value.trim(),
+    prediction:$('#prediction').value.trim(), evidence:$('#evidence').value, snapshot:JSON.stringify(snapshot)};
+}
+function build(input = context()){
+  const p=project(), role=roles.find(x=>x[0]===input.roleId);
   const bibliography=p.sources.map(i=>ResearchPrograms.references[i-1].join(' · ')).join('\n');
   $('#gen-prompt').value=`# GENESIS-${p.code} 연구 의뢰
 역할: ${role[1]}
 역할별 지시: ${role[2]}
-연구 질문: ${$('#hypothesis').value.trim()}
-예측·반증 조건: ${$('#prediction').value.trim() || '미입력. 검증할 예측과 반증 기준을 제안하라.'}
+연구 질문: ${input.question}
+예측·반증 조건: ${input.prediction || '미입력. 검증할 예측과 반증 기준을 제안하라.'}
 
 ## 입력 자료
-${$('#evidence').value || '실험 자료 없음'}
+${input.evidence || '실험 자료 없음'}
 
 ## 검증
 확립 이론·연구 가설·교육용 모형을 구분하라. 합성 자료와 실제 관측을 구별하고 단위, 시드, 재현 절차, 모형 한계와 경쟁 가설을 명시하라.
@@ -54,6 +62,7 @@ ${p.code==='C'?'c의 SI 숫자는 정의값이다. 국소성, 등방성, 로런�
 
 ## 문헌
 ${bibliography}`;
+  return $('#gen-prompt').value;
 }
 function loadSnapshot(report = false) {
   $('#send-consent').checked=false;
@@ -65,17 +74,64 @@ function loadSnapshot(report = false) {
   if(report) $('#load-status').textContent=item?'최근 실험을 불러왔어.':'이 프로그램에 저장된 실험이 없어.';
   build();
 }
+function clearResults(){
+  $('#response').value='';
+  $('#assessment').value='';
+  $('#verdict').selectedIndex=0;
+  responseRequest=null;
+}
+function saveDraft(){
+  drafts.set(currentProject,{
+    fields:draftFields.map(id=>$('#'+id).value),
+    snapshot,responseRequest,originalPrompt,status:$('#research-status').textContent
+  });
+}
+function selectProject(code){
+  currentProject=code;
+  $('#research-project').value=code;
+  history.replaceState(null,'','#agents/'+code);
+}
+function invalidateContext(message){
+  $('#send-consent').checked=false;
+  stopRequest(message);
+  originalPrompt=null;
+  if(responseRequest){
+    clearResults();
+    $('#research-status').textContent='요청 조건이 바뀌어 이전 AI 응답과 평가를 비웠어.';
+  }
+}
 $('#research-project').value=selected;
 $('#hypothesis').value=project().question;
 $('#research-project').onchange=()=>{
-  history.replaceState(null,'','#agents/'+project().code);
-  $('#hypothesis').value=project().question;
-  $('#prediction').value='';
-  loadSnapshot();
+  const code=project().code;
+  if(code===currentProject)return;
+  if(activeRequest)stopRequest('프로그램을 전환해 요청을 중단했어.');
+  else $('#api-status').textContent='';
+  $('#send-consent').checked=false;
+  saveDraft();
+  selectProject(code);
+  $('#load-status').textContent='';
+  const draft=drafts.get(code);
+  if(draft){
+    draftFields.forEach((id,i)=>{$('#'+id).value=draft.fields[i];});
+    ({snapshot,responseRequest,originalPrompt}=draft);
+    $('#research-status').textContent=draft.status;
+  }else{
+    clearResults();
+    originalPrompt=null;
+    $('#role').selectedIndex=0;
+    $('#hypothesis').value=project().question;
+    $('#prediction').value='';
+    $('#research-status').textContent='';
+    loadSnapshot();
+  }
 };
-$('#build').onclick=build;
-$('#role').onchange=build;
-$('#load-last').onclick=()=>loadSnapshot(true);
+$('#build').onclick=()=>{originalPrompt=null;build();};
+$('#role').onchange=()=>build();
+$('#load-last').onclick=()=>{
+  invalidateContext('실험 자료를 바꿔 요청을 중단했어.');
+  loadSnapshot(true);
+};
 $('#copy-proposal').onclick=()=>{
   const p=project(), input=snapshot;
   const draft={schemaVersion:1,status:'draft',project:p.code,experiment:input?.experiment??null,
@@ -84,11 +140,93 @@ $('#copy-proposal').onclick=()=>{
     sources:p.sources.map(i=>ResearchPrograms.references[i-1][1])};
   exportFile('genesis-experiment-proposal.json',JSON.stringify(draft,null,2),'application/json');
 };
-$('#copy-gen').onclick=async()=>{try{await navigator.clipboard.writeText($('#gen-prompt').value);$('#load-status').textContent='복사 완료.'}catch{$('#gen-prompt').focus();$('#gen-prompt').select();$('#load-status').textContent='자동 복사 권한 없음. 선택된 내용을 직접 복사해.'}};$('#export-gen').onclick=()=>{build();exportFile('genesis-research-prompt.md',$('#gen-prompt').value)};
-$('#api-send').onclick=async()=>{if(abort)return;let url,model=$('#model').value.trim(),key=$('#api-key').value;try{url=new URL($('#endpoint').value.trim());if(url.username||url.password||url.hash||!(url.protocol==='https:'||(url.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(url.hostname))))throw Error()}catch{$('#api-status').textContent='HTTPS 또는 로컬 HTTP API URL을 입력해.';return}if(!model||!$('#send-consent').checked){$('#api-status').textContent='모델 ID와 전송 동의가 필요해.';return}build();abort=new AbortController();let controller=abort;$('#api-send').disabled=true;$('#api-cancel').disabled=false;$('#api-status').textContent=url.origin+' 서버로 연구 프롬프트를 전송 중…';let timer=setTimeout(()=>controller.abort(),90000);try{let res=await fetch(url.href,{method:'POST',headers:{'Content-Type':'application/json',...(key?{Authorization:'Bearer '+key}:{})},body:JSON.stringify({model,messages:[{role:'user',content:$('#gen-prompt').value}],stream:false}),signal:controller.signal,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});if(!res.ok)throw Error('HTTP '+res.status);let data=await res.json(),answer=data?.choices?.[0]?.message?.content;if(typeof answer!=='string'||!answer.trim())throw Error('호환 응답 본문 없음');if(alive){$('#response').value=answer;$('#api-status').textContent='응답 수신 완료. 아직 독립 검증되지 않았어.'}}catch(e){if(alive)$('#api-status').textContent=e.name==='AbortError'?'요청이 중단됐거나 90초 제한을 초과했어. 서버 처리·과금 여부는 별도 확인해.':'요청 실패: '+(e.message||'네트워크 오류')+' · CORS, URL, 인증, 모델 ID를 확인해.'}finally{clearTimeout(timer);abort=null;if(alive){$('#api-send').disabled=false;$('#api-cancel').disabled=true}}};$('#api-cancel').onclick=()=>abort?.abort();
-for(const id of ['endpoint','model','api-key','research-project','role','hypothesis','prediction','evidence']){
-  $('#'+id).addEventListener('input',()=>{$('#send-consent').checked=false;});
-}$('#review-next').onclick=()=>{if(!$('#response').value.trim()){$('#research-status').textContent='검증할 연구 결과가 필요해.';return}$('#evidence').value+='\n\n[선행 AI 응답 · 미검증]\n'+$('#response').value;$('#role').value='reviewer';$('#send-consent').checked=false;build();$('#role').focus();$('#research-status').textContent='검증관 프롬프트 생성. 독립적인 AI에 전달해 줘.'};
+$('#copy-gen').onclick=async()=>{try{await navigator.clipboard.writeText($('#gen-prompt').value);$('#load-status').textContent='복사 완료.'}catch{$('#gen-prompt').focus();$('#gen-prompt').select();$('#load-status').textContent='자동 복사 권한 없음. 선택된 내용을 직접 복사해.'}};$('#export-gen').onclick=()=>exportFile('genesis-research-prompt.md',originalPrompt??build());
+function finishRequest(request,message){
+  if(activeRequest?.id!==request.id)return;
+  clearTimeout(request.timer);
+  activeRequest=null;
+  if(!alive)return;
+  $('#api-send').disabled=false;
+  $('#api-cancel').disabled=true;
+  $('#api-status').textContent=message;
+}
+function stopRequest(message){
+  if(!activeRequest)return;
+  const request=activeRequest;
+  finishRequest(request,message);
+  request.controller.abort();
+}
+$('#api-send').onclick=async()=>{
+  if(activeRequest)return;
+  let url;
+  const model=$('#model').value.trim(), key=$('#api-key').value;
+  try{
+    url=new URL($('#endpoint').value.trim());
+    if(url.username||url.password||url.hash||!(url.protocol==='https:'||
+      (url.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(url.hostname))))throw Error();
+  }catch{
+    $('#api-status').textContent='HTTPS 또는 로컬 HTTP API URL을 입력해.';
+    return;
+  }
+  if(!model||!$('#send-consent').checked){
+    $('#api-status').textContent='모델 ID와 전송 동의가 필요해.';
+    return;
+  }
+  originalPrompt=null;
+  const input=Object.freeze(context());
+  const request=Object.freeze({id:++requestId,input,prompt:build(input),controller:new AbortController(),
+    timer:setTimeout(()=>stopRequest('90초 제한을 초과했어. 서버 처리·과금 여부는 별도 확인해.'),90000)});
+  activeRequest=request;
+  $('#api-send').disabled=true;
+  $('#api-cancel').disabled=false;
+  $('#api-status').textContent=url.origin+' 서버로 연구 프롬프트를 전송 중…';
+  try{
+    const res=await fetch(url.href,{method:'POST',headers:{'Content-Type':'application/json',
+      ...(key?{Authorization:'Bearer '+key}:{})},
+      body:JSON.stringify({model,messages:[{role:'user',content:request.prompt}],stream:false}),
+      signal:request.controller.signal,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+    if(!res.ok)throw Error('HTTP '+res.status);
+    const data=await res.json(), answer=data?.choices?.[0]?.message?.content;
+    if(activeRequest?.id!==request.id)return;
+    if(JSON.stringify(request.input)!==JSON.stringify(context())){
+      stopRequest('현재 연구 조건과 달라 응답을 반영하지 않았어.');
+      return;
+    }
+    if(typeof answer!=='string'||!answer.trim())throw Error('호환 응답 본문 없음');
+    clearResults();
+    $('#response').value=key?answer.split(key).join('[삭제된 API 키]'):answer;
+    responseRequest=request.id;
+    finishRequest(request,'응답 수신 완료. 아직 독립 검증되지 않았어.');
+  }catch(error){
+    finishRequest(request,'요청 실패: '+(error.message||'네트워크 오류')+' · CORS, URL, 인증, 모델 ID를 확인해.');
+  }
+};
+$('#api-cancel').onclick=()=>stopRequest('요청이 중단됐어. 서버 처리·과금 여부는 별도 확인해.');
+for(const id of ['endpoint','model','api-key']){
+  $('#'+id).addEventListener('input',()=>{
+    $('#send-consent').checked=false;
+    stopRequest('API 설정이 바뀌어 요청을 중단했어.');
+  });
+}
+for(const id of ['role','hypothesis','prediction','evidence']){
+  $('#'+id).addEventListener('input',()=>invalidateContext('연구 조건이 바뀌어 요청을 중단했어.'));
+}
+for(const id of ['response','assessment','verdict']){
+  $('#'+id).addEventListener('input',()=>stopRequest('연구 결과를 편집해 요청을 중단했어.'));
+}
+$('#review-next').onclick=()=>{
+  const response=$('#response').value;
+  if(!response.trim()){$('#research-status').textContent='검증할 연구 결과가 필요해.';return;}
+  stopRequest('검증관에게 인계해 요청을 중단했어.');
+  originalPrompt=null;
+  $('#evidence').value+='\n\n[선행 AI 응답 · 미검증]\n'+response;
+  $('#role').value='reviewer';
+  $('#send-consent').checked=false;
+  clearResults();
+  build();
+  $('#role').focus();
+  $('#research-status').textContent='검증관 프롬프트 생성. 독립적인 AI에 전달해 줘.';
+};
 function refresh() {
   try {records=archive.records();}
   catch(error) {
@@ -105,17 +243,30 @@ function show() {
     <div class="actions"><button data-restore="${i}">불러오기</button><button data-remove="${i}">삭제</button></div></article>`).join(''):'<p>아직 연구 기록이 없어.</p>';
   list.querySelectorAll('[data-restore]').forEach(button=>button.onclick=()=>{
     const {record:r,old}=items[Number(button.dataset.restore)];
-    $('#research-project').value=old?'C':r.project;
+    stopRequest('연구 기록을 불러와 요청을 중단했어.');
+    const code=old?'C':r.project;
+    if(code!==currentProject)saveDraft();
+    selectProject(code);
+    responseRequest=null;
     $('#hypothesis').value=r.question;
     $('#role').value=roles.some(role=>role[0]===r.roleId)?r.roleId:'professor';
     $('#evidence').value=r.evidence??'';
     $('#response').value=r.response??'';
     $('#verdict').value=r.verdict;
+    if($('#verdict').selectedIndex<0)$('#verdict').selectedIndex=0;
     $('#assessment').value=r.assessment??'';
-    $('#prediction').value='';
+    $('#prediction').value=r.prediction??'';
     $('#send-consent').checked=false;
     snapshot=r.snapshot??null;
-    build();
+    if(typeof r.prediction==='string'){
+      originalPrompt=null;
+      build();
+      $('#research-status').textContent='연구 기록을 불러왔어.';
+    }else{
+      originalPrompt=r.prompt??'';
+      $('#gen-prompt').value=originalPrompt;
+      $('#research-status').textContent='이 기록에는 별도로 저장된 예측·반증 조건이 없어. 당시 프롬프트에서 확인할 수 있어.';
+    }
     $('#hypothesis').focus();
   });
   list.querySelectorAll('[data-remove]').forEach(button=>button.onclick=()=>{
@@ -139,7 +290,7 @@ $('#save-research').onclick=()=>{
     $('#research-status').textContent='질문과 연구 결과 또는 검증 메모를 입력해.';
     return;
   }
-  build();
+  const prompt=originalPrompt??build();
   const role=roles.find(r=>r[0]===$('#role').value);
   const buffer=new Uint8Array(16);
   crypto.getRandomValues(buffer);
@@ -147,19 +298,27 @@ $('#save-research').onclick=()=>{
   const secret=$('#api-key').value;
   const redact=value=>secret?value.split(secret).join('[삭제된 API 키]'):value;
   const record={id,date:new Date().toISOString(),project:project().code,snapshot,question:redact(question),
-    roleId:role[0],role:role[1],evidence:redact($('#evidence').value),prompt:redact($('#gen-prompt').value),
+    roleId:role[0],role:role[1],evidence:redact($('#evidence').value),prompt:redact(prompt),
     response:redact(response),verdict:$('#verdict').value,assessment:redact(assessment)};
+  if(originalPrompt===null)record.prediction=redact($('#prediction').value.trim());
   try {
     records=archive.update(items=>[record,...items]);
     $('#research-status').textContent='연구 기록 저장 완료.';
     show();
   } catch (error) {$('#research-status').textContent='연구 기록을 저장하지 못했어. '+error.message;}
 };
-$('#archive-json').onclick=()=>exportFile('genesis-v2.1-archive.json',JSON.stringify({schemaVersion:1,records},null,2),'application/json');
+$('#archive-json').onclick=()=>{
+  try{
+    exportFile('genesis-v2.1-archive.json',archive.serialize(archive.records()),'application/json');
+  }catch(error){
+    $('#research-status').textContent='JSON 백업에 실패했어. '+error.message;
+  }
+};
 $('#legacy-json').onclick=()=>exportFile('genesis-v2.0-archive.json',JSON.stringify(legacy,null,2),'application/json');
 $('#archive-md').onclick=()=>{
   const md=[...records,...legacy].map(r=>[
     '## '+r.question,'GENESIS-'+(r.project??'C')+' · '+r.date+' · '+r.role+' · '+r.verdict,
+    '### 예측·반증 조건',r.prediction??'별도 필드 미기록 · 아래 연구 프롬프트 참조',
     '### 입력 자료',r.evidence,'### 연구 프롬프트',r.prompt,
     '### AI 응답 (미검증 가능)',r.response,'### 사람의 검증 메모',r.assessment
   ].join('\n\n')).join('\n\n---\n\n');
@@ -181,7 +340,7 @@ $('#archive-import').onchange=async event=>{
 loadSnapshot();
 refresh();
 show();
-return ()=>{alive=false;abort?.abort();$('#api-key').value='';};
+return ()=>{alive=false;stopRequest();$('#api-key').value='';};
 }
 window.Genesis={mount(id,main,detail){if(id==='genesis')return home(main);if(id==='genesis3d')return experiment(main,detail);if(id==='discovery')return discovery(main);if(id==='agents')return agents(main,detail)}};
 })();

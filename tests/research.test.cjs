@@ -84,4 +84,27 @@ assert.throws(()=>A.importRecords(JSON.stringify({schemaVersion:1,records:[{...r
 assert.throws(()=>A.importRecords(' '.repeat(A.maxBytes+1)));
 assert.deepEqual(A.records(),[record]);
 assert.equal(store.get('genesis.records'),'[{"question":"old"}]');
+const storageKey = 'genesis.program.records.v1';
+const prediction = '예측: A가 증가한다.\n반증: A가 일정하다.';
+const withPrediction = {...record,id:'1234567890abcdee',prediction};
+assert.throws(()=>A.serialize([{...record,prediction:17}]));
+assert.throws(()=>A.serialize([{...record,prediction:'a'.repeat(100001)}]));
+assert.equal(A.importRecords(A.serialize([withPrediction])).find(r=>r.id===withPrediction.id).prediction,prediction);
+assert.equal(Object.hasOwn(A.records().find(r=>r.id===record.id),'prediction'),false);
+for (const target of [A.maxBytes-1,A.maxBytes]) {
+  const boundary = Array.from({length:11},(_,i)=>({
+    ...withPrediction,id:'boundary-record-'+i,response:i<10?'한'.repeat(33000):''
+  }));
+  const used = Buffer.byteLength(A.serialize(boundary));
+  boundary.at(-1).response='x'.repeat(target-used);
+  const compact = A.serialize(boundary);
+  assert.equal(Buffer.byteLength(compact),target);
+  assert.ok(Buffer.byteLength(JSON.stringify(JSON.parse(compact),null,2))>A.maxBytes);
+  A.update(()=>boundary);
+  assert.equal(store.get(storageKey),compact);
+  store.delete(storageKey);
+  assert.deepEqual(A.importRecords(compact),boundary);
+  assert.throws(()=>A.importRecords(compact+' '.repeat(A.maxBytes-target+1)));
+  assert.equal(store.get(storageKey),compact);
+}
 console.log('PASS: GENESIS v2.1 numerical cases, archive schema, idempotent import, conflict rollback, and legacy storage');
